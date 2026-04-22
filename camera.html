@@ -1,0 +1,223 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Camera Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: #0b0b0b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .camera-frame {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: black;
+    }
+
+    video {
+      width: 100%;
+      display: block;
+    }
+
+    canvas {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 12px;
+    }
+
+    .flash {
+      position: absolute;
+      inset: 0;
+      background: white;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flash.active {
+      animation: flash 0.3s;
+    }
+	
+	button i {
+	  font-size: 18px;
+	}
+
+	.snap i {
+	  font-size: 26px;
+	}
+
+	button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+    @keyframes flash {
+      0% { opacity: 0.8; }
+      100% { opacity: 0; }
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #1f1f1f;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .snap {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      font-size: 24px;
+      background: linear-gradient(145deg, #ff3b3b, #ff6b6b);
+    }
+
+    video.filter-sepia { filter: sepia(1); }
+    video.filter-bw { filter: grayscale(1); }
+    video.filter-none { filter: none; }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>Camera Pro</h1>
+
+  <div class="camera-frame">
+    <video id="video" autoplay playsinline></video>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="controls">
+  <button class="snap" id="snap">
+    <i class="fa-solid fa-camera"></i>
+  </button>
+
+  <button onclick="switchCamera()">
+    <i class="fa-solid fa-rotate"></i>
+  </button>
+
+  <button onclick="downloadImage()">
+    <i class="fa-solid fa-download"></i>
+  </button>
+</div>
+
+  <div class="controls">
+    <button onclick="setFilter('filter-none')">Normal</button>
+    <button onclick="setFilter('filter-sepia')">Sepia</button>
+    <button onclick="setFilter('filter-bw')">B&W</button>
+  </div>
+
+  <canvas id="canvas"></canvas>
+</div>
+
+<script>
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const snapButton = document.getElementById('snap');
+  const flash = document.getElementById('flash');
+  const ctx = canvas.getContext('2d');
+
+  let currentStream;
+  let currentFacingMode = "user";
+
+  async function startCamera() {
+    try {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: currentFacingMode },
+        audio: false
+      });
+
+      currentStream = stream;
+      video.srcObject = stream;
+
+    } catch (err) {
+      document.body.innerHTML = `
+        <div style="padding:20px;text-align:center;">
+          <h2>Camera Error</h2>
+          <p>${err.message}</p>
+          <p>Use HTTPS and allow camera access.</p>
+        </div>
+      `;
+    }
+  }
+
+  function switchCamera() {
+    currentFacingMode =
+      currentFacingMode === "user" ? "environment" : "user";
+    startCamera();
+  }
+
+  function setFilter(filter) {
+    video.className = filter;
+  }
+
+  snapButton.addEventListener('click', () => {
+    flash.classList.add('active');
+    setTimeout(() => flash.classList.remove('active'), 300);
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    ctx.filter = getComputedStyle(video).filter;
+    ctx.drawImage(video, 0, 0);
+  });
+
+  function downloadImage() {
+    if (!canvas.width) return;
+
+    const link = document.createElement('a');
+    link.download = 'photo.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  startCamera();
+</script>
+
+</body>
+</html>
